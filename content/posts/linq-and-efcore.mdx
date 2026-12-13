@@ -1,0 +1,228 @@
+---
+title: Linq and EF Core
+date: 2026-11-12
+topic: [misc, ai, engineering, programming]
+---
+
+> 来自：[MSLearn](https://learn.microsoft.com/)、[OIWiki](https://oi-wiki.org/)、[PythonWiki](https://wiki.python.org/)、[Cppreference](https://cppreference.com/)、[HaskellWiki](https://wiki.haskell.org/)
+
+## 一、导入
+
+增删查改是实际开发中难以避免的工作，实际上，对于任何关系到数据处理的问题，我们都难以摆脱增删查改的问题，而对于 \.NET 世界，我们期望有一种手段能够将所有增删查改操作都整合为一套通用的逻辑语言，基于此 Linq 诞生了。
+
+## 二、[Collections](https://learn.microsoft.com/dotnet/standard/collections/)
+
+我们说 C\# 是一个 OOP 的编程语言，对于所有的类乃至数据类型都起源于 `System.Object`，那么对于集合，我们同样他们统一的父类：
+
+[`System.Collections.ICollection`](https://learn.microsoft.com/dotnet/api/system.collections.icollection)/[`System.Collections.ICollection<T>`](https://learn.microsoft.com/dotnet/api/system.collections.generic.icollection-1)
+
+而所谓枚举器而来自于他们的基类：
+
+[`System.Collections.IEnumerable`](https://learn.microsoft.com/dotnet/api/system.collections.ienumerable)/[`System.Collections.Generic.IEnumerable<T>`](https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1)
+
+何为枚举器？从应用的角度来说，任何实现了`IEnumerable`的类都可以通过`foreach`完成循环遍历，从实现的角度而言它通过`yeild`关键字在合适的地方打断枚举器的工作，并将当前的工作中的数据包装成枚举器返回给调用者，便于继续枚举。
+
+> [C\+\+ 的 STL](https://oi-wiki.org/lang/csl/iterator/)、[Python](https://wiki.python.org/python/language/Iterator.html) 则提供了迭代器（Iterator）来完成类似的操作，而在 C\# 中[`Iterator`](https://github.com/dotnet/dotnet/blob/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/src/runtime/src/libraries/System.Linq/src/System/Linq/Iterator.cs)则是作为上述功能的实现者，作为[`Enumerable`](https://github.com/dotnet/dotnet/blob/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/src/runtime/src/libraries/System.Linq/src/System/Linq/Enumerable.cs)抽象类的一个嵌套类在其他地方使用
+
+## 三、[Linq](https://learn.microsoft.com/dotnet/csharp/linq/)
+
+> 在 [C\+\+ 20 的 ranges](https://cppreference.com/cpp/ranges) 实现了几乎相同的功能\~
+> 近期甚至还诞生了专注于数据搜索优化后的 shell： [Nushell](https://www.nushell.sh/)
+
+但是以上的内容大多数是就 Linq（language integrated query）中最基本的功能，即 C\# 本身实现的 Linq to Object，这部分的内容大多数是基于 Linq 中的`Enumerable`静态类所提供的迭代器（Iterator）来完成。
+
+Linq作为  中数式编程的基石，它为我们提供了几个非常变态的类型：、
+
+> 类似于 [Thunk](https://wiki.haskell.org/Thunk)（槽）他允许整条命令先临时拼装后完整执行（强迫 force）。对于 Haskell 来说，Thunk 是一种会自适应的缓存结果（call\-by\-need）的闭包，取代原本的函数表达的内容。
+> 同时，对于 JS 我们有 [RxJS](https://rxjs.dev/)，他和 Linq 有共同的 Stream 结构，但是在最后工作的时候，RxJS 采用的是 event\-based 也就是由他主动向其他订阅者推送结果，而 Linq 是 pull\-based 声明好，等着别人去用。
+
+而除了`Enumerable`以外，Linq 还提供了`Queryable`、`Expression`（来自于[`System.Linq`](https://learn.microsoft.com/dotnet/api/system.linq)）来实现其命名中的 integrated
+
+> 从这里开始主要是`Queryable`在发力了
+
+[`Queryable`](https://learn.microsoft.com/dotnet/api/system.linq.queryable)将查询分成两部分：第一步、拼装查询表达式，第二步、执行，两步通过`IQueryProvider`实现而对于表达式本身则由实现了`IQueryable`的实例来负责。
+
+## 四、Linq to XML And Json
+
+当然，除了 SQL，我们还有很多千奇百怪的数据储存格式：json、csv（Comma\-Separated Values）、xml、yaml 等等我们都可以做处理。
+
+基于 Linq\.Expression，我们可以像编译器那样实现`C# -> 其他格式`的转化
+
+> 其中微软提供了某些特定实现：[System\.Xml\.Linq](https://learn.microsoft.com/dotnet/api/system.xml.linq)、[System\.Text\.Json\.Nodes](https://learn.microsoft.com/dotnet/api/system.text.json.nodes)
+> 下面考虑 [System\.Text\.Json\.Nodes](https://learn.microsoft.com/dotnet/api/system.text.json.nodes) 中的 Json 模型，同时对于 [System\.Text\.Json](https://learn.microsoft.com/dotnet/api/system.text.json) 我们还有 [JsonDocument](https://learn.microsoft.com/en-us/dotnet/api/system.text.json.jsondocument)/[JsonElement](https://learn.microsoft.com/en-us/dotnet/api/system.text.json.jsonelement)
+
+首先是拆解目标格式，例如：
+
+```JSON
+{
+    "type": "Persion"
+    [
+      {
+        "Name": "John Doe",
+        "Age": 30,
+        "Email": "john.doe@example.com"
+      },
+      {
+        "Name": "Jane Smith",
+        "Age": 25,
+        "Email": "jane.smith@example.com"
+      }
+    ]
+}
+```
+
+其中每一个花括号对应一个 [JsonObject](https://learn.microsoft.com/en-us/dotnet/api/system.text.json.nodes.jsonobject?view=net-11.0)，每一个方括号对应一个 [JsonArray](https://learn.microsoft.com/en-us/dotnet/api/system.text.json.nodes.jsonarray?view=net-11.0)，每一节点对应一个 [JsonNode](https://learn.microsoft.com/en-us/dotnet/api/system.text.json.nodes.jsonnode?view=net-11.0)，每一个数值对应一个 [JsonValue](https://learn.microsoft.com/en-us/dotnet/api/system.text.json.nodes.jsonvalue?view=net-11.0)
+
+> 像这样的数据模型，我们称之为 DOM（Document Object Model），像 HTML 制作的网页、XAML 制作的 WinApp 我们都期望通过这种处理方法让代码得以相互转化
+
+## 五、[EF Core](https://learn.microsoft.com/ef/core/)
+
+> 下面抓住免试题做个例子
+
+EF Core（Entity Framework Core），作为 \.NET 世界的御用 ORM（Object Relational Mapping）他使用 Entity 作为数据抽象来进行之后的工作，也是 Linq to SQL 的官方方案。
+
+> 同时，世界上大多数 ORM 都长得差不多，例如：Java 的 [Hibernate](https://hibernate.org/)、Node 中的 [prisma](https://www.prisma.io/orm)，换汤不换药，这里就拿 EF Core 的简单举举例子。
+
+先来讲讲 SQL，从类型上讲数据库分为两类：Azure
+
+|SQL（关系型）|PostgreSQL、MySQL、SQLite、SQLServer|长期的，应当妥善保存的|
+|---|---|---|
+|NoSQL（非关系型）|Redis、MongoDB|缓存|
+
+> 更多有关 NoSQL 请参考：[what\-is\-nosql\-database](https://azure.microsoft.com/en-us/resources/cloud-computing-dictionary/what-is-nosql-database)
+
+而对于一个关系型数据库来说，从外而内（大体上）又有这个层级：
+
+角色（Roles/Rules）\> 数据库（DB）\> 表（Table）\> 某列的某一行数据（data）
+
+既然有了 SQL 为啥还要有 ORM，一方面是由于纯手工打造的 SQL 容易出错，而且对于掌握了某项生态的开发者而言，更贴近原生的开发体验在身心上都是不小的解放。
+
+总的来说，EF Core 的 ORM 分三层：对象（model/entity）、数据（data）、上下文\(context?\)，
+
+### Model
+
+> 参考自：[modeling](https://learn.microsoft.com/en-us/ef/core/modeling/)
+
+简单来说就是定义一个类：
+
+```C#
+public class Friend
+{
+    public string Name { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string ImgUrl { get; set; } = string.Empty;
+}
+```
+
+除此以外，我们还能够在类的属性上面打标签（也就是添加特性）：
+
+```C#
+[Table("Blogs")]
+public class BlogItem
+{
+    [Key]
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+    public int Id { get; set; }
+    [Required]
+    [Index]
+    public string Title { get; set; } = string.Empty;
+    [Required]
+    public string Author { get; set; } = string.Empty;
+
+    public string? Description { get; set; }
+    [Required]
+    public Uri Content { get; set; } = new Uri("https://example.com");
+    [Required]
+    public DateTime CreatedAt { get; set; }
+    [Required]
+    public DateTime UpdatedAt { get; set; }
+}
+```
+
+除此以外以外，我们还可以在 Context 中进行更多修改（效果上可通过打特性一致，但是通过 `FluentAPI` 我们可以实现更多仅仅通过打标签无法做到的功能）
+
+```C#
+public class BlogItemContext(DbContextOptions<BlogItemContext> options) : DbContext(options)
+{
+    public DbSet<BlogItem> BlogItem { get; set; } = default!;
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<BlogItem>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Title).IsRequired().HasIndex();
+            entity.Property(e => e.Content).IsRequired();
+            entity.Property(e => e.Author).IsRequired();
+            entity.Property(e => e.CreatedAt).IsRequired();
+            entity.Property(e => e.UpdatedAt).IsRequired();
+        });
+    }
+}
+```
+
+### Context
+
+> 参考自：[dbcontext\-configuration](https://learn.microsoft.com/en-us/ef/core/dbcontext-configuration/)
+
+作为 Object 和 SQL 之间关联的桥梁，Context 允许我们进一步定制 Object 发生改变时所对应的数据库方面的效果：
+
+```C#
+public class BlogItemContext(DbContextOptions<BlogItemContext> options) : DbContext(options)
+{
+    OnConfiging(){
+        options
+    }
+    public DbSet<BlogItem> BlogItem { get; set; } = default!;
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        foreach (var entry in ChangeTracker.Entries<BlogItem>())
+        {
+            if (entry.State == EntityState.Added)
+            {
+                entry.Entity.CreatedAt = DateTime.UtcNow;
+                entry.Entity.UpdatedAt = DateTime.UtcNow;
+            }
+
+            if (entry.State == EntityState.Modified)
+            {
+                entry.Entity.UpdatedAt = DateTime.UtcNow;
+            }
+        }
+
+        return await base.SaveChangesAsync(cancellationToken);
+    }
+}
+```
+
+同时，对于创建`Context`时，我们允许传入`DbContextOptions`参数，与在`Context`类内部完成的基于`Model`的设计不同，这里传入的`options`大多是用于创建`Context`内部的`IDbContextServices`来定制真正意义上的数据库连接之间的关系（比如数据库类型、Url、是否启用默认 Log 等等）
+
+> 此外，对于请求量较高/各个数据之间关系极小的情况下，我们或许想要同时创建多条`Context`来同时处理不同服务中产生的数据变化，我们通常会修改他的生命周期（比如改为即时的，随用随创建），而对于 EF Core 中我们可以选择创建一个[`DbContext pooling`](https://learn.microsoft.com/en-us/ef/core/performance/advanced-performance-topics?tabs=with-di%2Cexpression-api-with-constant#dbcontext-pooling)，来由框架接管生命周期。
+
+> 不仅仅只是 DB，对于很多 Service 我们都可以采取相似的做法。
+
+> 需要注意的是，`DBContext`实现了`IDisposable`接口，这意味着在使用时，一定要合理的规划好`scope`，对于 Web 开发来说，我们将一次 HTTP 请求作为天然的`scope`，但是到了桌面应用开发，我们必须手动管理好。
+
+## 六、一些小工具
+
+> 更多工具请参考：[ef/core/extensions](https://learn.microsoft.com/en-us/ef/core/extensions)
+
+搞完基本的一些设置之后就到了实际迁移（Migration）的环节。所谓迁移可以理解为根据你写好的高阶向实际的 SQL 之间的一个过渡，一方面是类似于 Low Level C\#，避免产生莫名其妙的小问题，另一方面则是便于做好数据库修改记录。
+
+> Code\-\>Context\-\>DB
+
+对于 EF Core 我们在 \.NET tools 中提供了 [ef core cli](https://learn.microsoft.com/en-us/ef/core/cli/)（官方称之为 Design\-time tool）。对于这个命令行工具，他提供了三套命令：`database`、`dbcontext`、`migrations`，而对于大多数情况下，我们只需要用到两个命令就够了：
+
+```Bash
+# 创建迁移脚本
+dotnet ef migrations add <NAME>
+
+# 更新数据库
+dotnet ef database update
+```
+
+> 更多命令请参考：[ef/core/cli/dotnet](https://learn.microsoft.com/en-us/ef/core/cli/dotnet)
+
+这样的设计，类似于原本的 Git 模式，将一次一次的修改创建成一次一次的快照，这样做的好处一方面是性能上的优化（不必要每次都从头开始），另一方面是允许我们像管理代码仓库一样，依照功能临时分割出一套对应的 Database 避免与其他开发分支产生冲突。
+
+> 此外在一两年前，我们或许还会使用一些 context 生成工具：[dotnet\-scaffold](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-scaffold-telemetry) 只不过现在好像已经被 AI 给完爆了）

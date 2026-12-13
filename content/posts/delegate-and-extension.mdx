@@ -1,0 +1,135 @@
+---
+title: Delegate and Extension
+date: 2026-11-15
+topic: [misc, ai, engineering, programming]
+---
+
+> 参考自：[MSLearn](https://learn.microsoft.com/)、[Stackoverflow](https://stackoverflow.com/)、[MDN](https://developer.mozilla.org/)
+
+## 一、导入
+
+委托是 C\# 世界中非常重要的存在，他将很多本来需要由类来包装好的事物给分离出来，作为一种独特的数据类型存在。我们通常会将这些相同的特质称作函数签名，而一组委托就是一组具有相同函数签名的方法。
+
+拓展是非常新奇的一种语法，从大名鼎鼎的 Linq 到 \.NET 框架下的每一个服务都能看到他的身影。
+
+## 二、Why Delegate
+
+> Delegates provide a *late binding* mechanism in \.NET\. Late Binding means that you create an algorithm where the caller also supplies at least one method that implements part of the algorithm\. —— [delegates\-overview](https://learn.microsoft.com/dotnet/csharp/delegates-overview)
+
+先来讲一讲函数签名，在 [MDN](https://developer.mozilla.org/zh-CN/docs/Glossary/Signature/Function) 中它是如是描述的（对于 JS）：
+
+![PixPin\_2026\-11\-18\_18\-29\-15\.png](../assets/delegate-and-extension/PixPin_2026-11-18_18-29-15.png)
+
+> 然后来到命名约定（或者说 Best Practice）：对于 C\# 而言我们通常会在接口的开头添加字母`I`在拓展类后添加`Extension`
+
+也就是说函数签名制定了编译器眼中的这个函数有什么特点，编译器如何识别不同的函数，这为编译时多态提供了基本条件，而对于 Delegate 或者函数指针而言他们认定的同一组函数/方法就是具有相同函数签名的函数（）
+
+在笔试题中我们提到过，委托就像是一个对于函数指针的包装传统的 C 语言写法或许是这样的：
+
+```C
+#include <stdio.h>
+
+int add(int num1, int num2){
+    return num1 + num2;
+}
+
+int calculate(int (*operation)(int, int), int a, int b) {
+    return operation(a, b);
+}
+
+int main() {
+    int (*add_ptr)(int, int) = &add;
+
+    printf("Result: %d\n", calculate(add_ptr, 5, 10));
+    return 0;
+}
+```
+
+而我们都知道，指针可谓是 C / C\+\+ 中最为有力但是也最为罪大恶极的存在，而 MS 在设计 C\# 之初时也严格限定了 [C\# 的指针](https://learn.microsoft.com/dotnet/csharp/language-reference/unsafe-code)的用法，而 C\# 在设计时同时也不愿意抛弃函数指针在传参方面的便利性（例如 C\+\+ STL 中大量使用 lambda 传递比较函数），故而选择了自行实现以及拓展一套自己的函数指针使用手段，于是委托就诞生了。
+
+## 三、委托可以干什么？
+
+相较于 C\# 的函数指针\(`delegate*`\)，委托牺牲了一部分性能，但是换来了更为通用与简单的特性：
+
+1. 本身提供了抽象类：[System\.Delegate](https://learn.microsoft.com/en-us/dotnet/api/system.delegate)（也就是给出了大量提供默认实现的虚方法）
+
+2. 彻底疯狂的默认实现：
+
+![PixPin\_2026\-11\-16\_16\-34\-55\.png](../assets/delegate-and-extension/PixPin_2026-11-16_16-34-55.png)
+
+![PixPin\_2026\-11\-16\_16\-35\-23\.png](../assets/delegate-and-extension/PixPin_2026-11-16_16-35-23.png)
+
+3. 毫无感知的语法糖 \+\+\-\-、lambda 表达式
+
+4. 多播委托
+
+## 四、多播与广播
+
+![image\.png](../assets/delegate-and-extension/image.png)
+
+多播和广播源自于网络通信中的两种模式，很多小朋友都会把它和多线程扯到一起，但是对于 Delegate 中的多播委托，他并没有任何线程上的变化，他所做的不过是将一组方法储存到一个 Delegate Collection \(`delegate[]`或者`invocation list`\)，最后通过一个 Invoke 方法完成函数的依次调用。
+
+> 这里打算算清楚一些容易搞混的专有名词：
+>
+> 1. 多播：一种点对多点的通讯模式，发送者和每个接收者之间建立连接
+>
+> 2. 广播：一种点对多点的通讯模式，发送者和每个接收者之间不需要建立连接，由接受者决定是否接受
+>
+> 3. 异步：调用发出后不等待完成，先返回；结果稍后通过回调、Future/Promise、事件、await 等方式拿到。
+>
+> 4. 同步：调用方发出调用后，等待操作完成才继续。
+>
+> 5. 多线程：一个进程内有多个线程，由操作系统调度并发执行。
+>
+> 6. 多进程：一个应用/系统同时运行多个进程，每个进程有独立的地址空间和资源，由操作系统调度。
+>
+> [what\-is\-the\-difference\-between\-a\-process\-and\-a\-thread](https://stackoverflow.com/questions/200469/what-is-the-difference-between-a-process-and-a-thread)
+>
+> [about\-processes\-and\-threads](https://learn.microsoft.com/windows/win32/procthread/about-processes-and-threads)
+
+## 五、Event
+
+Event 作为 C\# 独有的关键字，但这并不意味着除了 C\# 其他语言无法做到这样的功能，毕竟我们说 Event 是基于 Delegate 的，而 Delegate 就像是函数指针的封装，而 Event 就像是 Delegate 的封装。
+
+而 C\# 在设计时之所以将`event`作为第一公民独立出来是基于 \.NET 开发者在编码中需要处理大量的这种一对多处理的内容。他们将类似于一个事件的发起者与多个事件的响应者的关系单独剥离出来
+
+## 六、Why Extensions
+
+不同于 Delegate 用于后期拓展方法，Extension 用于拓展类本身！
+
+之所以需要这些拓展，主要~~是因为程序员太懒了，~~我们想要在不破坏已有的标准库的同时，给标准库添加一些我们自己会用到的功能。
+
+我们规定，对于每一个拓展方法都应当作为静态方法来使用，而相较于传统的静态方法需要利用类名来调用，拓展方法使用`this`关键字做修饰，这使得它拥有更加自然的编码体验
+
+## 七、Static Interface Numbers
+
+> INumber
+
+而拓展是在已有类的基础上进行的拓展，那么对于类在设计时如何实现类似的约束呢？谈到约束类，我们自然离不开接口，而除了常规的方法约定，C\# 还引入了静态接口成员，他们通过泛型来对一些已有的类型实现新的拓展。
+
+## 八、Look at Linq
+
+[System\.Linq](https://learn.microsoft.com/dotnet/api/system.linq?view=net-11.0)
+
+Linq 中处处充满了拓展方法和委托：
+
+```C#
+public static TResult Aggregate<TSource,TAccumulate,TResult>(this System.Collections.Generic.IEnumerable<TSource> source, TAccumulate seed, Func<TAccumulate,TSource,TAccumulate> func, Func<TAccumulate,TResult> resultSelector);
+
+public static int Count<TSource>(this System.Collections.Generic.IEnumerable<TSource> source);
+
+public static TSource First<TSource>(this System.Collections.Generic.IEnumerable<TSource> source);
+
+public static System.Collections.Generic.IEnumerable<TResult> GroupBy<TSource,TKey,TElement,TResult>(this System.Collections.Generic.IEnumerable<TSource> source, Func<TSource,TKey> keySelector, Func<TSource,TElement> elementSelector, Func<TKey,System.Collections.Generic.IEnumerable<TElement>,TResult> resultSelector);
+
+public static System.Collections.Generic.IEnumerable<TResult> Join<TOuter,TInner,TKey,TResult>(this System.Collections.Generic.IEnumerable<TOuter> outer, System.Collections.Generic.IEnumerable<TInner> inner, Func<TOuter,TKey> outerKeySelector, Func<TInner,TKey> innerKeySelector, Func<TOuter,TInner,TResult> resultSelector, System.Collections.Generic.IEqualityComparer<TKey>? comparer);
+
+public static long? Max(this System.Collections.Generic.IEnumerable<long?> source);
+
+public static System.Linq.IOrderedEnumerable<T> Order<T>(this System.Collections.Generic.IEnumerable<T> source, System.Collections.Generic.IComparer<T>? comparer);
+
+public static TSource[] ToArray<TSource>(this System.Collections.Generic.IEnumerable<TSource> source);
+
+public static System.Collections.Generic.IEnumerable<TSource> Where<TSource>(this System.Collections.Generic.IEnumerable<TSource> source, Func<TSource,bool> predicate);
+```
+
