@@ -1,0 +1,184 @@
+# AI 是如何被塞到应用里面的
+
+> 主要参考自：[Openai SDK](https://developers.openai.com/api/docs/libraries)、[Vercel AI SDK](https://ai-sdk.dev/docs/introduction)、[Pi\.dev](https://docs.pi.dev/latest/configuration)、[DSH](https://deepseek-harness.github.io/deepseek-harness/guide/quickstart)、[OpenCode](https://opencode.ai/)、[Claude Code](https://code.claude.com/docs/en/overview)、[CodeCourse](https://github.com/XY-729/CodeCourse)、[codebase\-memory\-mcp](https://github.com/DeusData/codebase-memory-mcp/)、[A2A](https://a2a-protocol.org/)、[AGUI](https://docs.ag-ui.com/introduction)
+
+## 一、导入
+
+> 参考自：[what\-is\-ai\-native](https://about.gitlab.com/ai-native-playbook/about/what-is-ai-native/)
+
+AI Native 即 AI 原生，类似于 MS 最爱的云原生（cloud native），后者强调提前处理好服务器以原生支持某些框架，而对于前者则体现在具体应用，即像各种 harness 以及像飞书、[Notion](https://www.notion.com/) 甚至 Chrome 或者类似的 web app。
+
+最简单的 AI Native Application 就是现在常见的 Harness Desktop（Workbuddy、Chatgpt Desktop、Claude Desktop 等等），他们或者通过 MCP 去和现实世界中可能遇到的各种问题做交互，或者直接通过与用户之间的问答然后去操作，或者作为 MCP 封装好现实世界去与 AI 产生交互，总而言之，AI Native 就是以 AI 为整个用户交互的核心，去解决现实中可能遇见的各种问题。
+
+## 二、Context 是永远的话题
+
+> 参考自：[effective\-context\-engineering\-for\-ai\-agents](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents)
+不论是 using AI 还是 AI Native，怎样组织上下文都是整个开发过程中最关键的问题。
+
+对于像是 PI、DSH 这样主张插件化的 Harness，他们或者提前预设好某些会读取的文件（SYSTEM\.md、mcp\.json、AGENTS\.overload\.json），或者经由其他插件，完善打包成开箱即用的版本（比如 [omp](https://omp.sh/)）
+
+![PixPin\_2026\-12\-04\_16\-54\-58\.png](../assets/how-does-ai-work-in-apps/PixPin_2026-12-04_16-54-58.png)
+
+![PixPin\_2026\-12\-04\_16\-55\-15\.png](../assets/how-does-ai-work-in-apps/PixPin_2026-12-04_16-55-15.png)
+
+同时，对于不同的应用场景，我们也会预设一些领域相关的提示词，作为预设，协助 AI 完成特定场景下的任务（而对于 Workbuddy 他则更像是一个集成工作台，尝试将所有任务包揽在自己手中）
+
+![PixPin\_2026\-12\-04\_17\-02\-32\.png](../assets/how-does-ai-work-in-apps/PixPin_2026-12-04_17-02-32.png)
+
+而正如上面展示的那样，Context 所需要做的工作不仅仅是简单的总结上下文，相反它很少总结，而是尽可能详尽的描述当前的应用状态，至于如何编排上下文，很大程度上还是取舍的问题（氵氵氵）
+
+## 三、API 是如何交互的？
+
+> 参考自：[Message API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages)、[Response API](https://developers.openai.com/api/reference/responses/overview)
+> 这里仅仅就实现的方法与特点做类比
+
+下面展示的分别是 A\\ 和 OpenAI 的御用 API，很长一段时间里 Deepseek 用户都在抱怨一个问题：快适配 Response API！
+
+> 主要是由于 Codex 只返回 Response API，而当时还没有 DSH
+
+```JSON
+{
+  "id": "msg_011CdKmWtV3oFx1C5yUbf5CY",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "This image is a beautiful minimalist/flat-design illustration of a sunset landscape. Here's what it contains:\n\n**Sky & Sun:**\n- A warm gradient sky transitioning from golden-yellow at the top to deep orange toward the horizon\n- A large pale yellow sun positioned in the upper-right area\n\n**Birds:**\n- Three small silhouetted birds flying in the upper-left portion of the sky, depicted as simple \"M\" or \"v\" shapes\n\n**Mountains:**\n- Multiple layered mountain peaks in purple and maroon tones\n- The mountains overlap to create depth, with varying shades of dusty purple and deep burgundy\n\n**Water:**\n- A dark purple body of water at the bottom of the image\n- A reflection of the sun shown as horizontal cream/peach colored lines in the center-bottom area\n\nThe overall style is clean, geometric, and uses a warm sunset color palette (oranges, yellows, purples, and maroons), giving it a peaceful, serene aesthetic typical of modern vector/flat design artwork."
+    }
+  ],
+  "model": "claude-opus-5-5",
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 1030,
+    "output_tokens": 350
+  }
+}
+```
+
+```JSON
+{
+  "id": "resp_686eef60237881a2bd1180bb8b13de430e34c516d176ff86",
+  "object": "response",
+  "access_programs": null,
+  "created_at": 1752100704,
+  "status": "completed",
+  "completed_at": 1752100705,
+  "background": false,
+  "error": null,
+  "incomplete_details": null,
+  "instructions": null,
+  "max_output_tokens": null,
+  "max_tool_calls": null,
+  "model": "gpt-6.2-astra",
+  "output": [
+    {
+      "id": "msg_686eef60d3e081a29283bdcbc4322fd90e34c516d176ff86",
+      "type": "message",
+      "status": "completed",
+      "content": [
+        {
+          "type": "output_text",
+          "annotations": [],
+          "logprobs": [],
+          "text": "The file seems to contain excerpts from a letter to the shareholders of Berkshire Hathaway Inc., likely written by Warren Buffett. It covers several topics:\n\n1. **Communication Philosophy**: Buffett emphasizes the importance of transparency and candidness in reporting mistakes and successes to shareholders.\n\n2. **Mistakes and Learnings**: The letter acknowledges past mistakes in business assessments and management hires, highlighting the importance of correcting errors promptly.\n\n3. **CEO Succession**: Mention of Greg Abel stepping in as the new CEO and continuing the tradition of honest communication.\n\n4. **Pete Liegl Story**: A detailed account of acquiring Forest River and the relationship with its founder, highlighting trust and effective business decisions.\n\n5. **2024 Performance**: Overview of business performance, particularly in insurance and investment activities, with a focus on GEICO's improvement.\n\n6. **Tax Contributions**: Discussion of significant tax payments to the U.S. Treasury, credited to shareholders' reinvestments.\n\n7. **Investment Strategy**: A breakdown of Berkshire\u2019s investments in both controlled subsidiaries and marketable equities, along with a focus on long-term holding strategies.\n\n8. **American Capitalism**: Reflections on America\u2019s economic development and Berkshire\u2019s role within it.\n\n9. **Property-Casualty Insurance**: Insights into the P/C insurance business model and its challenges and benefits.\n\n10. **Japanese Investments**: Information about Berkshire\u2019s investments in Japanese companies and future plans.\n\n11. **Annual Meeting**: Details about the upcoming annual gathering in Omaha, including schedule changes and new book releases.\n\n12. **Personal Anecdotes**: Light-hearted stories about family and interactions, conveying Buffett's personable approach.\n\n13. **Financial Performance Data**: Tables comparing Berkshire\u2019s annual performance to the S&P 500, showing impressive long-term gains.\n\nOverall, the letter reinforces Berkshire Hathaway's commitment to transparency, investment in both its businesses and the wider economy, and emphasizes strong leadership and prudent financial management."
+        }
+      ],
+      "role": "assistant"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "previous_response_id": null,
+  "reasoning": {
+    "effort": null,
+    "summary": null
+  },
+  "service_tier": "default",
+  "store": true,
+  "temperature": 1.0,
+  "text": {
+    "format": {
+      "type": "text"
+    }
+  },
+  "tool_choice": "auto",
+  "tools": [],
+  "top_logprobs": 0,
+  "top_p": 1.0,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 8438,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "output_tokens": 398,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 8836
+  },
+  "user": null,
+  "metadata": {}
+}
+```
+
+除了返回整段 message 以及产生这次会话时的一些状态（或者说权限），对于本地工具调用二者选择了不同的策略：Message API 将工具的调用次序由模型一步构建好，在本地完成执行，而对于 Response API 则将包括 functioncall、tool\_use 等等具体的步骤保留在云端，交由远程服务器做调配，同时，这也允许模型去调用云端的一些工具（websearch 等）。
+
+除此以外，还存在一处关键差异：`"store"``: ``true`，这允许让上下文成为有状态的上下文（类似于 TCP 链接），也是 ds 用户追求 Response API 的关键因素，一旦将这条设定为 true，云端将会保留你的会话，并在后续会话中直接由云端完成上下文编排，而非像 Message API 一样每次都要完整上传，完整解析，完整返回。
+
+> 据说可以提高缓存利用率：
+> - Lower costs: Results in lower costs due to improved cache utilization \(40% to 80% improvement when compared to Chat Completions in internal tests\)\.
+
+## 四、MCP 工具是如何被调用的
+
+![PixPin\_2026\-12\-04\_18\-08\-35\.png](../assets/how-does-ai-work-in-apps/PixPin_2026-12-04_18-08-35.png)
+
+对于 MCP 在 Harness 中的调用，就目前来看，常见的手段有三种：用户主动激活~~（牢完啦）~~、强行塞入到 hook/ClobalContext 中、从 Schema 中捕获并通过 ToolSearch 搜索。
+
+但是不管怎样，总是离不开 Context 的编排：
+
+![PixPin\_2026\-12\-04\_17\-05\-58\.png](../assets/how-does-ai-work-in-apps/PixPin_2026-12-04_17-05-58.png)
+
+而到了开发应用这里，我准备了两套说辞：
+
+### Using AI
+
+做最简单的调用，唯一需要注意的就是如何编排好 Context，如何完善 MCP 的调用
+
+### AI Native
+
+整个应用的每一个组件都可以看做为 MCP，同样的 AI 调用，但是更为自然
+
+## 五、A2A agent 之间要如何协调
+
+> 参考自：[A2A](https://a2a-protocol.org/)
+> ~~ACP：已被兼并~~
+
+A2A（Agent to Agent Protocol）简单来说就是提供了一套中间语言（[agent\-card](https://a2a-protocol.org/latest/tutorials/python/3-agent-skills-and-card/#agent-card)），使得不同的 Agent 能处理相同的问题。
+
+简单来说，较早的 Agent 协作（尤其是 Subagent），将 Agent 调用视作工具的调用，subagent 返回的结果也就视作工具的返回值。而对于 A2A，他不满足于这种无状态的扔工作，它期望 Agent 之间可以持续存在，并且可以相互沟通（类似于 [Claude Code 的 Agent Team](https://code.claude.com/docs/en/agent-teams)）
+
+## 六、AGUI 如何和用户打交道
+
+> 参考自：[AGUI](https://docs.ag-ui.com/introduction)
+
+![PixPin\_2026\-12\-04\_19\-56\-35\.png](../assets/how-does-ai-work-in-apps/PixPin_2026-12-04_19-56-35.png)
+
+作为事件驱动的一套协议，AGUI 试图将客户端的各个控件贴上对应的工具供 AI 使用\.
+
+而且大多数情况下，对于一款应用，我们只有很少的部分需要与 AI 产生交互，对于其他隐藏在背后的部分，正是 AGUI 的工作区间
+
+他将 MCP、A2A 在 AI 内部对话的部分发放给实际的 UI 界面，不论是 TUI 还是 GUI 乃至于 Web 应用都可以见到他的身影（但是实际上由于诞生的时间还是有点晚，更多厂商还是选择自研的一套框架）
+
+## 七、AI Components
+
+基于此，如何让 AI 生成优美的聊天界面呢（氵氵氵）
+
+这里就仅仅列举一些比较经典的组件，供大家参考：
+- [Openai SDK](https://developers.openai.com/api/docs/libraries)
+- [Vercel AI SDK](https://ai-sdk.dev/docs/introduction)
+- [Microsoft\.AspNetCore\.Components\.AI](https://www.nuget.org/packages/Microsoft.AspNetCore.Components.AI)
+
+总的来说有几套思路：通过中间语言来间接解析（[A2UI](https://a2ui.org/)）、直接内置 chrome、直接通过预制组件化的方式（[Microsoft\.AspNetCore\.Components\.AI](https://www.nuget.org/packages/Microsoft.AspNetCore.Components.AI)）或者让 AI 直接修改软件本身（dsh 的创造模式）
