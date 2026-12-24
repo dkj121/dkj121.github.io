@@ -44,7 +44,6 @@ export function PostContent({
 						'"Bahnschrift Light", "Bahnschrift", "Segoe UI", "Microsoft YaHei UI", "Noto Sans SC", sans-serif',
 				},
 				flowchart: {
-					htmlLabels: true,
 					nodeSpacing: 60,
 					rankSpacing: 80,
 					curve: "basis",
