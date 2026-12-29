@@ -4,6 +4,8 @@ date: 2026-08-04
 topic: [ai, engineering]
 ---
 
+> update at 2026-12-29
+
 ## 一、[AGI](https://zh.wikipedia.org/wiki/%E9%80%9A%E7%94%A8%E4%BA%BA%E5%B7%A5%E6%99%BA%E6%85%A7)
 
 > [arc-agi](https://arcprize.org/arc-agi/3) 一套测试 AGI 的标准化测试，旨在评估人工智能系统在各种任务中的表现和能力。
@@ -56,8 +58,13 @@ topic: [ai, engineering]
 
 但是，考虑到如上述 AGI 的目标，prompt engineering 也许只是一个过渡阶段的产物，正如近期 [PI](https://pi.dev/) 这一 [harness](https://learn.microsoft.com/en-us/agent-framework/concepts/harness?pivots=programming-language-csharp) 的广泛使用，其近乎零干预的特性，将主动权交给 ai，或许预示着未来 ai 开发的方向。
 
-## 五、综上
+## 五、[billion-context](https://github.com/ranxianglei/billion-context)
+
+众所周知：attention is all you need。而对于远远超过现有的 258k 或者 1m context 的会话量我们要如何保真？如何避免 
+AI 去做哪些偏离主航道的工作？Billion Context 给出了一个解决方案：100k is enough。
+
+billion context 将所有的工作中的 agent 视为仅有 100k 上下文的工具，通过一个协调者（主会话）来整体把握项目进展，同时在代理层配置一个 agent 用于压缩与选择分发的上下文
+
+## 七、综上
 
 对于大多数用户来说，很多任务仅仅只需要执行一次 `/superpowers:using-superpowers [object]` 即可全程免打扰的完成任务。
-
-随着 AI 的发展，上述的 context engineering、prompt engineering、skills 等等，或许会成为一抹浮云，随即被淡忘在记忆的长河中。
